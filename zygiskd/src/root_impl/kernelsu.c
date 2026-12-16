@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 #include <errno.h>
 
@@ -16,6 +17,12 @@
 const char *ksu_manager_pkgs[] = {
   "me.weishu.kernelsu",
   "com.rifsxd.ksunext",
+  "com.shirkneko.sukisu",
+  "com.sukisu.nova",
+  "com.resukisu.resukisu",
+  "me.sukisu.ultra",
+  "me.sukisu.nova",
+  "me.yuki.fina",
 };
 
 /* INFO: It would be presumed it is a unsigned int,
@@ -141,16 +148,33 @@ void ksu_get_existence(struct root_impl_state *state) {
 
   ksu_uses_new_ksuctl = true;
 
-  struct ksu_set_feature_cmd cmd = {
-    .feature_id = 1, /* INFO: kernel_umount */
-    .value = 0
-  };
+  bool keep_ksu_umount = false;
+  FILE *mcfg = fopen("/data/adb/rezygisk/meow.conf", "r");
+  if (mcfg) {
+    char line[128];
+    while (fgets(line, sizeof(line), mcfg)) {
+      if (strncmp(line, "KEEP_KSU_UMOUNT=1", 17) == 0) {
+        keep_ksu_umount = true;
+        break;
+      }
+    }
+    fclose(mcfg);
+  }
 
-  /* INFO: Tell KernelSU to not umount, and let us handle it */
-  if (ioctl(ksu_fd, KSU_IOCTL_SET_FEATURE, &cmd) == -1) {
-    LOGW("Failed to ioctl KSU_IOCTL_SET_FEATURE: %s\n", strerror(errno));
+  if (!keep_ksu_umount) {
+    struct ksu_set_feature_cmd cmd = {
+      .feature_id = 1, /* INFO: kernel_umount */
+      .value = 0
+    };
 
-    /* INFO: Not a fatal error, just log and continue */
+    /* INFO: Tell KernelSU to not umount, and let us handle it */
+    if (ioctl(ksu_fd, KSU_IOCTL_SET_FEATURE, &cmd) == -1) {
+      LOGW("Failed to ioctl KSU_IOCTL_SET_FEATURE: %s\n", strerror(errno));
+
+      /* INFO: Not a fatal error, just log and continue */
+    }
+  } else {
+    LOGI("MeowShield: keeping KernelSU/SUSFS native kernel_umount enabled\n");
   }
 
   struct ksu_get_hook_mode_cmd hook_mode_cmd = { 0 };
