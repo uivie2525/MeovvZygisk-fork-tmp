@@ -1,105 +1,489 @@
-<!DOCTYPE html>
-<html id="main_html" lang="en" dir="none">
-  <head>
-    <meta name="viewport" content="initial-scale=1, width=device-width" />
-    <meta name="viewport" content="viewport-fit=cover" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>MeovvZygisk</title>
+  <style>
+    :root{
+      --bg:#08100E;
+      --surface:#101C19;
+      --surface-2:#172723;
+      --surface-3:#20342F;
+      --mint:#5EEAD4;
+      --on-mint:#003730;
+      --mint-box:#16423B;
+      --on-mint-box:#BDFBF0;
+      --jade:#A7F3D0;
+      --amber:#FDE68A;
+      --coral:#FB7185;
+      --text:#E6F2EF;
+      --muted:#9BB5AF;
+      --outline:#2E4A44;
+      --spring:cubic-bezier(.34,1.45,.64,1);
+      --smooth:cubic-bezier(.22,1,.36,1);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'Google Sans','Roboto',system-ui,-apple-system,sans-serif}
+    body{padding:calc(12px + env(safe-area-inset-top)) 0 calc(28px + env(safe-area-inset-bottom));overflow-x:hidden}
+    main{max-width:500px;margin:0 auto;padding:8px 16px 24px}
 
-    <link rel="stylesheet" type="text/css" href="https://mui.kernelsu.org/internal/insets.css">
+    @keyframes enterUp{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+    @keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 rgba(94,234,212,.45)}50%{box-shadow:0 0 0 12px rgba(94,234,212,0)}}
+    @keyframes tabSwap{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
 
-    <link rel="stylesheet" href="fonts/header.css">
-    <link rel="stylesheet" href="index.css">
-    <link rel="stylesheet" href="css/index.css">
-    <link rel="stylesheet" href="css/icons.css">
+    /* Top Brand Bar */
+    .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;animation:enterUp .45s var(--smooth) both}
+    .brand-left{display:flex;align-items:center;gap:11px}
+    .logo{
+      width:44px;height:44px;border-radius:16px 22px 16px 22px;
+      background:linear-gradient(135deg,var(--mint),#2DD4BF 55%,#0F766E);
+      color:var(--on-mint);display:grid;place-items:center;font-weight:900;font-size:19px;
+      box-shadow:0 8px 22px rgba(94,234,212,.22);
+    }
+    .brand h1{margin:0;font-size:23px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+    .brand p{margin:2px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+    .ver-pill{
+      padding:6px 12px;border-radius:999px;background:var(--surface-2);
+      border:1px solid var(--outline);color:var(--mint);font-size:11.5px;font-weight:800;
+    }
 
-    <script src="js/pages/pageLoader.js" type="module"></script>
-    <script src="js/preloader.js" type="module"></script>
-  </head>
-  <body id="main_body">
-    <!-- INFO: Loading screen -->
-    <div id="loading_screen">
-      <div id="backport_errorh" class="loader"></div>
-    </div>
+    /* Top Expressive Segmented Tabs */
+    .seg-wrap{
+      position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;
+      margin-bottom:16px;animation:enterUp .5s var(--smooth) .05s both;
+    }
+    .seg{
+      position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+      padding:5px;border-radius:22px;background:rgba(16,28,25,.9);
+      border:1px solid var(--outline);backdrop-filter:blur(18px);
+      box-shadow:0 8px 24px rgba(0,0,0,.4);
+    }
+    .seg-pill{
+      position:absolute;top:5px;left:5px;height:calc(100% - 10px);border-radius:17px;
+      background:var(--mint-box);border:1px solid rgba(94,234,212,.3);
+      transition:transform .34s var(--spring),width .34s var(--spring);z-index:0;
+    }
+    .seg-btn{
+      position:relative;z-index:1;padding:10px 6px;border:0;border-radius:17px;background:transparent;
+      color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+      transition:color .2s ease,transform .15s var(--spring);
+    }
+    .seg-btn:active{transform:scale(.95)}
+    .seg-btn.active{color:var(--on-mint-box)}
 
-    <div id="minipage_content">
-      <!-- INFO: Dynamically replaced -->
-    </div>
+    .panel{animation:tabSwap .32s var(--smooth) both}
+    .hidden{display:none}
 
-    <div id="page_content">
-      <!-- INFO: Dynamically replaced -->
-    </div>
+    /* Status Banner Card */
+    .status-banner{
+      background:linear-gradient(140deg,#123A34 0%,#0E2522 60%,#111E1C 100%);
+      border:1px solid rgba(94,234,212,.22);border-radius:30px;padding:18px 20px;margin-bottom:12px;
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      box-shadow:0 12px 30px rgba(0,0,0,.35);
+    }
+    .orb-wrap{display:flex;align-items:center;gap:14px}
+    .orb{
+      width:18px;height:18px;border-radius:50%;background:var(--mint);flex:none;
+      animation:orbPulse 2.4s ease-in-out infinite;
+    }
+    .orb.err{background:var(--coral);animation:none;box-shadow:0 0 12px rgba(251,113,133,.5)}
+    .st-title{font-size:18px;font-weight:800;letter-spacing:-.3px}
+    .st-sub{font-size:12px;color:var(--on-mint-box);opacity:.82;margin-top:3px}
+    .st-tag{
+      padding:6px 12px;border-radius:14px;background:rgba(8,16,14,.45);
+      color:var(--mint);font-size:11.5px;font-weight:800;white-space:nowrap;
+    }
 
-    <!-- INFO: Bottom navbar -->
-    <div id="navbar_support_div">
-      <div id="navbar" class="radios">
-        <div class="navicon_support nav_dimc">
-          <input id="n_home" type="radio" name="navbutton" value="home"/>
-          <label class="radio nav_dimc" for="n_home">
+    /* Expressive Bento Grid */
+    .bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .tile{
+      background:var(--surface);border:1px solid rgba(255,255,255,.04);
+      padding:16px;border-radius:26px;display:flex;flex-direction:column;gap:6px;
+      transition:transform .2s var(--spring),background .2s ease;
+    }
+    .tile:active{transform:scale(.97)}
+    .tile.tl{border-radius:28px 18px 22px 18px}
+    .tile.tr{border-radius:18px 28px 18px 22px}
+    .tile.bl{border-radius:18px 22px 18px 28px}
+    .tile.br{border-radius:22px 18px 28px 18px}
+    .tile-k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+    .tile-v{font-size:17px;font-weight:800;letter-spacing:-.2px;color:var(--text)}
+    .tile-v.ok{color:var(--jade)}
+    .tile-v.warn{color:var(--amber)}
+    .tile-s{font-size:11.5px;color:var(--muted);line-height:1.3}
 
-            <div class="navicon_support nav_dimc" style="display: grid; place-items: center;">
-              <div class="navicon_support nav_dimc" style="display: grid; place-items: center; width: 65px;">
-                <div style="grid-area: 1 / 1;" id="ni_home"></div>
-                <div style="grid-area: 1 / 1;" id="nibg_home" class="navicon"></div>
-              </div>
-              <div id="nav_home_title" class="navtitle nav_dimc">Home</div>
-            </div>
-          </label>
-        </div>
+    /* Cards & Controls */
+    .card{
+      background:var(--surface);border:1px solid rgba(255,255,255,.04);
+      border-radius:28px;padding:16px;margin-bottom:12px;
+    }
+    .card-h{margin:0 4px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+    .row-btns{display:flex;gap:8px;margin-bottom:10px}
+    .btn{
+      flex:1;padding:14px 16px;border:0;border-radius:22px;cursor:pointer;font:inherit;
+      font-size:13.5px;font-weight:800;background:var(--mint);color:var(--on-mint);
+      transition:transform .18s var(--spring),border-radius .24s var(--spring),opacity .18s ease;
+    }
+    .btn:active{transform:scale(.95);border-radius:14px}
+    .btn.sec{background:var(--surface-2);color:var(--text);border:1px solid var(--outline)}
+    .btn.ghost{background:var(--surface-2);color:var(--muted)}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
 
-        <div class="navicon_support nav_dimc">
-          <input id="n_modules" type="radio" name="navbutton" value="modules"/>
-          <label class="radio nav_dimc" for="n_modules">
+    /* Switches */
+    .sw-list{display:flex;flex-direction:column;gap:8px}
+    .sw-row{
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      padding:14px 16px;border-radius:22px;background:var(--surface-2);cursor:pointer;
+      transition:transform .18s var(--spring),background .2s ease;
+    }
+    .sw-row:active{transform:scale(.98);background:var(--surface-3)}
+    .sw-name{font-size:14.5px;font-weight:700}
+    .sw-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.3}
+    .sw{position:relative;width:52px;height:32px;flex:none}
+    .sw input{position:absolute;opacity:0;width:0;height:0}
+    .track{
+      position:absolute;inset:0;border-radius:999px;background:var(--surface-3);
+      border:2px solid var(--outline);transition:background .22s var(--smooth),border-color .22s var(--smooth);
+    }
+    .track::after{
+      content:"";position:absolute;top:50%;left:6px;width:16px;height:16px;border-radius:50%;
+      background:var(--muted);transform:translateY(-50%);
+      transition:transform .28s var(--spring),width .22s var(--spring),height .22s var(--spring),background .2s;
+    }
+    .sw input:checked + .track{background:var(--mint);border-color:var(--mint)}
+    .sw input:checked + .track::after{width:24px;height:24px;transform:translate(16px,-50%);background:var(--on-mint)}
 
-            <div class="navicon_support nav_dimc" style="display: grid; place-items: center;">
-              <div class="navicon_support nav_dimc" style="display: grid; place-items: center; width: 65px;">
-                <div style="grid-area: 1 / 1;" id="ni_modules"></div>
-                <div style="grid-area: 1 / 1;" id="nibg_modules" class="navicon"></div>
-              </div>
-              <div id="nav_modules_title" class="navtitle nav_dimc">Modules</div>
-            </div>
-          </label>
-        </div>
+    /* Module list */
+    .mod-item{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:14px 16px;border-radius:20px;background:var(--surface-2);margin-bottom:8px;
+    }
+    .mod-name{font-size:14.5px;font-weight:700}
+    .mod-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+    .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:var(--mint-box);color:var(--on-mint-box)}
+    .badge.off{background:var(--surface-3);color:var(--muted)}
 
-        <div class="navicon_support nav_dimc">
-          <input id="n_actions" type="radio" name="navbutton" value="actions"/>
-          <label class="radio nav_dimc" for="n_actions">
+    /* Log Console */
+    .log-box{
+      padding:12px;border-radius:20px;background:#050B0A;border:1px solid var(--outline);
+      color:#C7E3DD;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:11px;line-height:1.45;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+    }
 
-            <div class="navicon_support nav_dimc" style="display: grid; place-items: center;">
-              <div class="navicon_support nav_dimc" style="display: grid; place-items: center; width: 65px;">
-                <div style="grid-area: 1 / 1;" id="ni_actions"></div>
-                <div style="grid-area: 1 / 1;" id="nibg_actions" class="navicon"></div>
-              </div>
-              <div id="nav_actions_title" class="navtitle nav_dimc">Actions</div>
-            </div>
-
-          </label>
-        </div>
-
-        <div class="navicon_support nav_dimc">
-          <input id="n_settings" type="radio" name="navbutton" value="settings"/>
-          <label class="radio nav_dimc" for="n_settings">
-
-            <div class="navicon_support nav_dimc" style="display: grid; place-items: center;">
-              <div class="navicon_support nav_dimc" style="display: grid; place-items: center; width: 65px;">
-                <div style="grid-area: 1 / 1;" id="ni_settings"></div>
-                <div style="grid-area: 1 / 1;" id="nibg_settings" class="navicon"></div>
-              </div>
-              <div id="nav_settings_title" class="navtitle nav_dimc">Settings</div>
-            </div>
-          </label>
-        </div>
-        <!-- INFO: Below are mini page options, they don't not show in the navbar. It use for a way to go back to main pages -->
-        <div style="display: none;">
-          <input id="n_mini_settings_language" style="display: none;" type="radio" name="navbutton" value="mini_settings_language"/>
-          <div id="ni_mini_settings_language" style="display: none;"></div>
-          <div id="nibg_mini_settings_language" style="display: none;"></div>
-        </div>
-        <div style="display: none;">
-          <input id="n_mini_settings_theme" style="display: none;" type="radio" name="navbutton" value="mini_settings_theme"/>
-          <div id="ni_mini_settings_theme" style="display: none;"></div>
-          <div id="nibg_mini_settings_theme" style="display: none;"></div>
+    /* Toast */
+    .toast{
+      position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
+      transform:translate(-50%,16px) scale(.94);opacity:0;pointer-events:none;z-index:40;
+      padding:10px 18px;border-radius:999px;background:#132B27;border:1px solid rgba(94,234,212,.35);
+      color:var(--on-mint-box);font-size:12.5px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.5);
+      transition:transform .3s var(--spring),opacity .22s ease;
+    }
+    .toast.show{transform:translate(-50%,0) scale(1);opacity:1}
+    .toast.err{border-color:rgba(251,113,133,.5);color:var(--coral)}
+  </style>
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <div class="brand-left">
+        <div class="logo">M</div>
+        <div>
+          <h1>MeovvZygisk</h1>
+          <p>ReZygisk Fork · MeowShield · @summering</p>
         </div>
       </div>
+      <span id="verPill" class="ver-pill">v1.0</span>
+    </header>
+
+    <div class="seg-wrap">
+      <nav id="segBar" class="seg">
+        <div id="segPill" class="seg-pill"></div>
+        <button class="seg-btn active" data-tab="0" type="button">Обзор</button>
+        <button class="seg-btn" data-tab="1" type="button">MeowShield</button>
+        <button class="seg-btn" data-tab="2" type="button">Модули</button>
+        <button class="seg-btn" data-tab="3" type="button">Логи</button>
+      </nav>
     </div>
-  </body>
+
+    <!-- TAB 0: OVERVIEW -->
+    <section id="tab0" class="panel">
+      <div class="status-banner">
+        <div class="orb-wrap">
+          <div id="statusOrb" class="orb"></div>
+          <div>
+            <div id="statusTitle" class="st-title">Проверка…</div>
+            <div id="statusSub" class="st-sub">Подключение к демону MeovvZygisk</div>
+          </div>
+        </div>
+        <span id="archTag" class="st-tag">arm64</span>
+      </div>
+
+      <div class="bento">
+        <div class="tile tl">
+          <div class="tile-k">CustomMyKeyMint</div>
+          <div id="tileKm" class="tile-v">…</div>
+          <div class="tile-s">PLT-цепочка V4 защищена</div>
+        </div>
+        <div class="tile tr">
+          <div class="tile-k">PIF Meow</div>
+          <div id="tilePif" class="tile-v">…</div>
+          <div class="tile-s">Совместимость GMS/Vending</div>
+        </div>
+        <div class="tile bl">
+          <div class="tile-k">MeowShield</div>
+          <div id="tileShield" class="tile-v">…</div>
+          <div class="tile-s">Скрытие mount NS &amp; worker</div>
+        </div>
+        <div class="tile br">
+          <div class="tile-k">Модули</div>
+          <div id="tileMods" class="tile-v">0</div>
+          <div class="tile-s">Активных Zygisk-модулей</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">Быстрые действия</div>
+        <div class="row-btns" style="margin-bottom:0">
+          <button id="refreshBtn" class="btn" type="button">Обновить статус</button>
+          <button id="restartGmsBtn" class="btn sec" type="button">Рестарт GMS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: MEOWSHIELD -->
+    <section id="tab1" class="panel hidden">
+      <div class="card">
+        <div class="card-h">Профили MeowShield</div>
+        <div class="row-btns">
+          <button id="profMaxBtn" class="btn" type="button">Максимум (SUSFS)</button>
+          <button id="profBalBtn" class="btn sec" type="button">Стандарт</button>
+        </div>
+        <div class="sw-list">
+          <label class="sw-row">
+            <div>
+              <div class="sw-name">Strict Stealth (Clean Mount NS)</div>
+              <div class="sw-desc">Изолировать маунты для всех не-рутовых приложений автоматически</div>
+            </div>
+            <span class="sw"><input id="c_STRICT_STEALTH" type="checkbox"><span class="track"></span></span>
+          </label>
+          <label class="sw-row">
+            <div>
+              <div class="sw-name">Нативный KernelSU / SUSFS Umount</div>
+              <div class="sw-desc">Не отключать kernel_umount (рекомендуется для SukiSU-Nova + SUSFS, нужен ребут)</div>
+            </div>
+            <span class="sw"><input id="c_KEEP_KSU_UMOUNT" type="checkbox"><span class="track"></span></span>
+          </label>
+        </div>
+        <div class="row-btns" style="margin-top:12px;margin-bottom:0">
+          <button id="saveShieldBtn" class="btn" type="button">Сохранить MeowShield</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODULES -->
+    <section id="tab2" class="panel hidden">
+      <div class="card">
+        <div class="card-h">Zygisk-модули</div>
+        <div id="modList">Загрузка…</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LOGS -->
+    <section id="tab3" class="panel hidden">
+      <div class="card">
+        <div class="row-btns">
+          <button id="autoLogBtn" class="btn sec" type="button">Автолог: ВКЛ</button>
+          <button id="copyLogBtn" class="btn" type="button">Копировать</button>
+        </div>
+        <div id="logBox" class="log-box">Ожидание логов…</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CONF = '/data/adb/rezygisk/meow.conf';
+    const $ = id => document.getElementById(id);
+    let cbSeq = 0, toastT = null, logTimer = null, autoLog = true;
+
+    function toast(msg, err = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (err ? ' err' : '');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function sh(cmd) {
+      return new Promise((res, rej) => {
+        if (typeof window.ksu?.exec !== 'function') {
+          rej(new Error('Открой WebUI через рут-менеджер'));
+          return;
+        }
+        const cb = `_mz_${++cbSeq}`;
+        window[cb] = (code, out, err) => {
+          delete window[cb];
+          if (Number(code) !== 0) rej(new Error((err || out || '').trim() || 'Ошибка'));
+          else res(String(out || ''));
+        };
+        window.ksu.exec(cmd, '{}', cb);
+      });
+    }
+
+    /* Segmented Nav */
+    const segBtns = [...document.querySelectorAll('.seg-btn')];
+    const panels = [0,1,2,3].map(i => $('tab' + i));
+    function moveSeg(btn) {
+      const bar = $('segBar').getBoundingClientRect();
+      const r = btn.getBoundingClientRect();
+      const pill = $('segPill');
+      pill.style.width = r.width + 'px';
+      pill.style.transform = `translateX(${r.left - bar.left - 5}px)`;
+    }
+    function openTab(idx) {
+      segBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      panels.forEach((p, i) => {
+        if (i === idx) {
+          p.classList.remove('hidden');
+          p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
+        } else p.classList.add('hidden');
+      });
+      moveSeg(segBtns[idx]);
+      if (idx === 3) startLogs(); else stopLogs();
+    }
+    segBtns.forEach(b => b.addEventListener('click', () => openTab(Number(b.dataset.tab))));
+    window.addEventListener('resize', () => {
+      const cur = segBtns.find(b => b.classList.contains('active')) || segBtns[0];
+      moveSeg(cur);
+    });
+
+    async function loadAll() {
+      try {
+        const info = await sh(`
+          ver="$(grep '^version=' /data/adb/modules/rezygisk/module.prop 2>/dev/null | cut -d= -f2)"
+          abi="$(getprop ro.product.cpu.abi 2>/dev/null)"
+          kern="$(uname -r 2>/dev/null)"
+          alive=0; pgrep -f 'zygiskd|rezygisk' >/dev/null 2>&1 && alive=1
+          km=0; [ -d /data/adb/modules/oh_my_keymint ] && [ ! -f /data/adb/modules/oh_my_keymint/disable ] && km=1
+          pif=0; [ -d /data/adb/modules/pif_lite ] && [ ! -f /data/adb/modules/pif_lite/disable ] && pif=1
+          echo "VER=$ver"
+          echo "ABI=$abi"
+          echo "KERN=$kern"
+          echo "ALIVE=$alive"
+          echo "KM=$km"
+          echo "PIF=$pif"
+          echo "---CONF---"
+          cat ${CONF} 2>/dev/null || true
+          echo "---MODS---"
+          for d in /data/adb/modules/*; do
+            [ -d "$d/zygisk" ] || continue
+            id="\${d##*/}"
+            [ "$id" = "rezygisk" ] && continue
+            name="$(grep '^name=' "$d/module.prop" 2>/dev/null | cut -d= -f2)"
+            mver="$(grep '^version=' "$d/module.prop" 2>/dev/null | cut -d= -f2)"
+            dis=0; [ -f "$d/disable" ] && dis=1
+            echo "$id|$name|$mver|$dis"
+          done
+        `);
+        const [headPart, rest] = info.split('---CONF---');
+        const [confPart, modsPart] = (rest || '').split('---MODS---');
+        const map = {};
+        headPart.split(/\r?\n/).forEach(l => { const i = l.indexOf('='); if (i > 0) map[l.slice(0,i).trim()] = l.slice(i+1).trim(); });
+
+        $('verPill').textContent = (map.VER || 'v1.0').split(' ')[0];
+        $('archTag').textContent = map.ABI || 'arm64';
+        const alive = map.ALIVE === '1';
+        $('statusOrb').className = 'orb' + (alive ? '' : ' err');
+        $('statusTitle').textContent = alive ? 'MeovvZygisk активен' : 'Демон не запущен';
+        $('statusSub').textContent = `Kernel ${map.KERN || '—'}`;
+
+        $('tileKm').textContent = map.KM === '1' ? 'Активен' : 'Не найден';
+        $('tileKm').className = 'tile-v ' + (map.KM === '1' ? 'ok' : 'warn');
+        $('tilePif').textContent = map.PIF === '1' ? 'Активен' : 'Не найден';
+        $('tilePif').className = 'tile-v ' + (map.PIF === '1' ? 'ok' : 'warn');
+
+        const ss = /STRICT_STEALTH=1/.test(confPart || '');
+        const ku = /KEEP_KSU_UMOUNT=1/.test(confPart || '');
+        $('c_STRICT_STEALTH').checked = ss;
+        $('c_KEEP_KSU_UMOUNT').checked = ku;
+        $('tileShield').textContent = ss ? (ku ? 'Max + SUSFS' : 'Strict') : (ku ? 'SUSFS' : 'Balanced');
+        $('tileShield').className = 'tile-v ok';
+
+        const mods = (modsPart || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const activeCount = mods.filter(m => m.split('|')[3] === '0').length;
+        $('tileMods').textContent = String(activeCount);
+        const box = $('modList');
+        if (!mods.length) {
+          box.innerHTML = '<div class="tile-s">Zygisk-модули не найдены</div>';
+        } else {
+          box.innerHTML = mods.map(m => {
+            const [id, name, ver, dis] = m.split('|');
+            const off = dis === '1';
+            return `<div class="mod-item">
+              <div><div class="mod-name">${name || id}</div><div class="mod-meta">${id} · ${ver || ''}</div></div>
+              <span class="badge ${off ? 'off' : ''}">${off ? 'Выкл' : 'Активен'}</span>
+            </div>`;
+          }).join('');
+        }
+      } catch (e) {
+        $('statusOrb').className = 'orb err';
+        $('statusTitle').textContent = 'Нет доступа';
+        $('statusSub').textContent = e.message;
+      }
+    }
+
+    async function saveShield(msg = '✓ Настройки MeowShield сохранены') {
+      const ss = $('c_STRICT_STEALTH').checked ? '1' : '0';
+      const ku = $('c_KEEP_KSU_UMOUNT').checked ? '1' : '0';
+      try {
+        await sh(`mkdir -p /data/adb/rezygisk; printf 'STRICT_STEALTH=%s\\nKEEP_KSU_UMOUNT=%s\\n' '${ss}' '${ku}' > ${CONF}; chmod 644 ${CONF}`);
+        await loadAll();
+        toast(msg);
+      } catch (e) { toast('Ошибка: ' + e.message, true); }
+    }
+
+    $('saveShieldBtn').addEventListener('click', () => saveShield());
+    $('profMaxBtn').addEventListener('click', () => {
+      $('c_STRICT_STEALTH').checked = true;
+      $('c_KEEP_KSU_UMOUNT').checked = true;
+      saveShield('✓ Профиль Максимум (SUSFS) применён');
+    });
+    $('profBalBtn').addEventListener('click', () => {
+      $('c_STRICT_STEALTH').checked = false;
+      $('c_KEEP_KSU_UMOUNT').checked = false;
+      saveShield('✓ Профиль Стандарт применён');
+    });
+    $('refreshBtn').addEventListener('click', async () => { await loadAll(); toast('✓ Статус обновлён'); });
+    $('restartGmsBtn').addEventListener('click', async () => {
+      try {
+        await sh('killall com.google.android.gms.unstable 2>/dev/null || pkill -f com.google.android.gms.unstable 2>/dev/null || true; killall com.android.vending 2>/dev/null || pkill -f com.android.vending 2>/dev/null || true');
+        toast('✓ GMS и Play Store перезапущены');
+      } catch (e) { toast('Ошибка: ' + e.message, true); }
+    });
+
+    async function fetchLogs() {
+      try {
+        const out = await sh(`logcat -d -s ReZygisk:V MeovvZygisk:V PIFMeow:V OhMyKeyMint:V CustomMyKeyMint:V 2>/dev/null | tail -n 60`);
+        $('logBox').textContent = out.trim() || 'Логов пока нет.';
+      } catch (e) { $('logBox').textContent = 'Ошибка: ' + e.message; }
+    }
+    function startLogs() { stopLogs(); if (!autoLog) return; fetchLogs(); logTimer = setInterval(fetchLogs, 3000); }
+    function stopLogs() { if (logTimer) { clearInterval(logTimer); logTimer = null; } }
+    $('autoLogBtn').addEventListener('click', () => {
+      autoLog = !autoLog;
+      $('autoLogBtn').textContent = autoLog ? 'Автолог: ВКЛ' : 'Автолог: ПАУЗА';
+      if (autoLog) startLogs(); else stopLogs();
+    });
+    $('copyLogBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('logBox').textContent); toast('✓ Логи скопированы'); }
+      catch (_) { toast('Не удалось скопировать', true); }
+    });
+
+    requestAnimationFrame(() => moveSeg(segBtns[0]));
+    loadAll();
+  </script>
+</body>
 </html>
