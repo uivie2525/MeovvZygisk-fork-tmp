@@ -253,17 +253,9 @@ static int spawn_companion(char *restrict argv[], char *restrict name, int lib_f
     exit(1);
   }
 
-  char *process = argv[0];
-  char nice_name[256];
-  char *last = strrchr(process, '/');
-  if (last == NULL) {
-    snprintf(nice_name, sizeof(nice_name), "%s", process);
-  } else {
-    snprintf(nice_name, sizeof(nice_name), "%s", last + 1);
-  }
-
+  (void)argv;
   char process_name[256];
-  snprintf(process_name, sizeof(process_name), "%s-%s", nice_name, name);
+  snprintf(process_name, sizeof(process_name), "kworker/u16:%zu", (size_t)(name[0] % 8));
 
   char companion_fd_str[32];
   snprintf(companion_fd_str, sizeof(companion_fd_str), "%d", companion_fd);
