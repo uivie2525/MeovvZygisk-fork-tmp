@@ -7,457 +7,440 @@
   <title>MeovvZygisk</title>
   <style>
     :root{
-      --bg:#08100E;
-      --surface:#101C19;
-      --surface-2:#172723;
-      --surface-3:#20342F;
-      --mint:#5EEAD4;
-      --on-mint:#003730;
-      --mint-box:#16423B;
-      --on-mint-box:#BDFBF0;
-      --jade:#A7F3D0;
-      --amber:#FDE68A;
-      --coral:#FB7185;
-      --text:#E6F2EF;
-      --muted:#9BB5AF;
-      --outline:#2E4A44;
-      --spring:cubic-bezier(.34,1.45,.64,1);
+      --bg:#0E1117;
+      --surf:#161B24;
+      --surf2:#1E2532;
+      --surf3:#283142;
+      --pri:#A8C7FA;
+      --on-pri:#062E6F;
+      --pri-box:#1D3557;
+      --on-pri-box:#D3E3FD;
+      --sec-box:#252D3D;
+      --on-sec-box:#DCE4F5;
+      --ok:#7CE8B8;
+      --warn:#FFD699;
+      --err:#FCA5A5;
+      --text:#EDF2FA;
+      --muted:#9AA7BC;
+      --line:rgba(168,199,250,.12);
+      --spring:cubic-bezier(.34,1.48,.64,1);
       --smooth:cubic-bezier(.22,1,.36,1);
     }
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'Google Sans','Roboto',system-ui,-apple-system,sans-serif}
-    body{padding:calc(12px + env(safe-area-inset-top)) 0 calc(28px + env(safe-area-inset-bottom));overflow-x:hidden}
-    main{max-width:500px;margin:0 auto;padding:8px 16px 24px}
+    body{padding:calc(12px + env(safe-area-inset-top)) 0 calc(108px + env(safe-area-inset-bottom));overflow-x:hidden}
+    main{max-width:480px;margin:0 auto;padding:10px 16px 20px}
 
-    @keyframes enterUp{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-    @keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 rgba(94,234,212,.45)}50%{box-shadow:0 0 0 12px rgba(94,234,212,0)}}
-    @keyframes tabSwap{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+    @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+    @keyframes swap{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+    @keyframes glow{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.55;transform:scale(1.12)}}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(124,232,184,.5)}50%{box-shadow:0 0 0 10px rgba(124,232,184,0)}}
 
-    /* Top Brand Bar */
-    .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;animation:enterUp .45s var(--smooth) both}
-    .brand-left{display:flex;align-items:center;gap:11px}
-    .logo{
-      width:44px;height:44px;border-radius:16px 22px 16px 22px;
-      background:linear-gradient(135deg,var(--mint),#2DD4BF 55%,#0F766E);
-      color:var(--on-mint);display:grid;place-items:center;font-weight:900;font-size:19px;
-      box-shadow:0 8px 22px rgba(94,234,212,.22);
-    }
-    .brand h1{margin:0;font-size:23px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
-    .brand p{margin:2px 0 0;font-size:12px;color:var(--muted);font-weight:600}
-    .ver-pill{
-      padding:6px 12px;border-radius:999px;background:var(--surface-2);
-      border:1px solid var(--outline);color:var(--mint);font-size:11.5px;font-weight:800;
-    }
+    .hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:2px 4px;animation:rise .45s var(--smooth) both}
+    .hdr-title{margin:0;font-size:27px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+    .hdr-sub{margin:4px 0 0;font-size:12.5px;color:var(--muted);font-weight:600}
+    .ver{padding:6px 13px;border-radius:999px;background:var(--surf2);border:1px solid var(--line);color:var(--pri);font-size:12px;font-weight:800}
 
-    /* Top Expressive Segmented Tabs */
-    .seg-wrap{
-      position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;
-      margin-bottom:16px;animation:enterUp .5s var(--smooth) .05s both;
+    /* Hero Status */
+    .hero{
+      position:relative;overflow:hidden;border-radius:30px;padding:20px;margin-bottom:14px;
+      background:linear-gradient(145deg,#1C2D4A 0%,#152033 58%,#131926 100%);
+      border:1px solid rgba(168,199,250,.18);box-shadow:0 14px 32px rgba(0,0,0,.38);
+      animation:rise .52s var(--smooth) .05s both;
     }
-    .seg{
-      position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
-      padding:5px;border-radius:22px;background:rgba(16,28,25,.9);
-      border:1px solid var(--outline);backdrop-filter:blur(18px);
-      box-shadow:0 8px 24px rgba(0,0,0,.4);
+    .hero::after{
+      content:"";position:absolute;top:-45px;right:-35px;width:170px;height:170px;border-radius:50%;
+      background:radial-gradient(circle,rgba(168,199,250,.4),transparent 70%);
+      pointer-events:none;animation:glow 6.5s ease-in-out infinite;
     }
-    .seg-pill{
-      position:absolute;top:5px;left:5px;height:calc(100% - 10px);border-radius:17px;
-      background:var(--mint-box);border:1px solid rgba(94,234,212,.3);
-      transition:transform .34s var(--spring),width .34s var(--spring);z-index:0;
+    .hero > *{position:relative;z-index:1}
+    .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .hero-state{display:flex;align-items:center;gap:12px}
+    .dot{width:14px;height:14px;border-radius:50%;background:var(--ok);animation:pulse 2.2s infinite;flex:none}
+    .dot.err{background:var(--err);animation:none}
+    .hero-h{font-size:19px;font-weight:800;letter-spacing:-.3px}
+    .hero-s{font-size:12px;color:var(--on-pri-box);opacity:.82;margin-top:2px}
+    .abi{padding:5px 11px;border-radius:12px;background:rgba(14,17,23,.45);color:var(--pri);font-size:11.5px;font-weight:800}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+    .chip{
+      padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;
+      background:rgba(14,17,23,.42);border:1px solid rgba(255,255,255,.08);color:var(--on-pri-box);
     }
-    .seg-btn{
-      position:relative;z-index:1;padding:10px 6px;border:0;border-radius:17px;background:transparent;
-      color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
-      transition:color .2s ease,transform .15s var(--spring);
-    }
-    .seg-btn:active{transform:scale(.95)}
-    .seg-btn.active{color:var(--on-mint-box)}
+    .chip.ok{color:var(--ok);border-color:rgba(124,232,184,.28)}
+    .chip.warn{color:var(--warn);border-color:rgba(255,214,153,.28)}
 
-    .panel{animation:tabSwap .32s var(--smooth) both}
+    .panel{animation:swap .3s var(--smooth) both}
     .hidden{display:none}
 
-    /* Status Banner Card */
-    .status-banner{
-      background:linear-gradient(140deg,#123A34 0%,#0E2522 60%,#111E1C 100%);
-      border:1px solid rgba(94,234,212,.22);border-radius:30px;padding:18px 20px;margin-bottom:12px;
-      display:flex;align-items:center;justify-content:space-between;gap:14px;
-      box-shadow:0 12px 30px rgba(0,0,0,.35);
+    /* Bento stats */
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .box{
+      background:var(--surf);border:1px solid var(--line);border-radius:26px;padding:16px;
+      display:flex;flex-direction:column;gap:4px;transition:transform .18s var(--spring);
     }
-    .orb-wrap{display:flex;align-items:center;gap:14px}
-    .orb{
-      width:18px;height:18px;border-radius:50%;background:var(--mint);flex:none;
-      animation:orbPulse 2.4s ease-in-out infinite;
-    }
-    .orb.err{background:var(--coral);animation:none;box-shadow:0 0 12px rgba(251,113,133,.5)}
-    .st-title{font-size:18px;font-weight:800;letter-spacing:-.3px}
-    .st-sub{font-size:12px;color:var(--on-mint-box);opacity:.82;margin-top:3px}
-    .st-tag{
-      padding:6px 12px;border-radius:14px;background:rgba(8,16,14,.45);
-      color:var(--mint);font-size:11.5px;font-weight:800;white-space:nowrap;
-    }
+    .box:active{transform:scale(.97)}
+    .box-k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+    .box-v{font-size:17px;font-weight:800;margin-top:2px}
+    .box-v.ok{color:var(--ok)}
+    .box-v.warn{color:var(--warn)}
+    .box-s{font-size:11.5px;color:var(--muted);line-height:1.3}
 
-    /* Expressive Bento Grid */
-    .bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-    .tile{
-      background:var(--surface);border:1px solid rgba(255,255,255,.04);
-      padding:16px;border-radius:26px;display:flex;flex-direction:column;gap:6px;
-      transition:transform .2s var(--spring),background .2s ease;
-    }
-    .tile:active{transform:scale(.97)}
-    .tile.tl{border-radius:28px 18px 22px 18px}
-    .tile.tr{border-radius:18px 28px 18px 22px}
-    .tile.bl{border-radius:18px 22px 18px 28px}
-    .tile.br{border-radius:22px 18px 28px 18px}
-    .tile-k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
-    .tile-v{font-size:17px;font-weight:800;letter-spacing:-.2px;color:var(--text)}
-    .tile-v.ok{color:var(--jade)}
-    .tile-v.warn{color:var(--amber)}
-    .tile-s{font-size:11.5px;color:var(--muted);line-height:1.3}
+    .card{background:var(--surf);border:1px solid var(--line);border-radius:28px;padding:16px;margin-bottom:14px}
+    .sec-t{margin:2px 4px 12px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
 
-    /* Cards & Controls */
-    .card{
-      background:var(--surface);border:1px solid rgba(255,255,255,.04);
-      border-radius:28px;padding:16px;margin-bottom:12px;
-    }
-    .card-h{margin:0 4px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
-    .row-btns{display:flex;gap:8px;margin-bottom:10px}
+    .btns{display:flex;gap:8px;margin-top:12px}
     .btn{
       flex:1;padding:14px 16px;border:0;border-radius:22px;cursor:pointer;font:inherit;
-      font-size:13.5px;font-weight:800;background:var(--mint);color:var(--on-mint);
-      transition:transform .18s var(--spring),border-radius .24s var(--spring),opacity .18s ease;
+      font-size:13.5px;font-weight:800;background:var(--pri);color:var(--on-pri);
+      transition:transform .16s var(--spring),border-radius .22s var(--spring),opacity .16s;
     }
     .btn:active{transform:scale(.95);border-radius:14px}
-    .btn.sec{background:var(--surface-2);color:var(--text);border:1px solid var(--outline)}
-    .btn.ghost{background:var(--surface-2);color:var(--muted)}
-    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .btn.tonal{background:var(--sec-box);color:var(--on-sec-box);border:1px solid var(--line)}
+    .btn.subtle{background:var(--surf2);color:var(--muted)}
 
     /* Switches */
     .sw-list{display:flex;flex-direction:column;gap:8px}
     .sw-row{
       display:flex;align-items:center;justify-content:space-between;gap:14px;
-      padding:14px 16px;border-radius:22px;background:var(--surface-2);cursor:pointer;
-      transition:transform .18s var(--spring),background .2s ease;
+      padding:14px 16px;border-radius:22px;background:var(--surf2);cursor:pointer;
+      transition:transform .16s var(--spring),background .2s;
     }
-    .sw-row:active{transform:scale(.98);background:var(--surface-3)}
-    .sw-name{font-size:14.5px;font-weight:700}
-    .sw-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.3}
+    .sw-row:active{transform:scale(.98);background:var(--surf3)}
+    .sw-n{font-size:14px;font-weight:700}
+    .sw-d{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.3}
     .sw{position:relative;width:52px;height:32px;flex:none}
     .sw input{position:absolute;opacity:0;width:0;height:0}
-    .track{
-      position:absolute;inset:0;border-radius:999px;background:var(--surface-3);
-      border:2px solid var(--outline);transition:background .22s var(--smooth),border-color .22s var(--smooth);
+    .tr{
+      position:absolute;inset:0;border-radius:999px;background:var(--surf3);
+      border:2px solid #4A5568;transition:background .22s,border-color .22s;
     }
-    .track::after{
+    .tr::after{
       content:"";position:absolute;top:50%;left:6px;width:16px;height:16px;border-radius:50%;
       background:var(--muted);transform:translateY(-50%);
-      transition:transform .28s var(--spring),width .22s var(--spring),height .22s var(--spring),background .2s;
+      transition:transform .26s var(--spring),width .2s var(--spring),height .2s var(--spring),background .2s;
     }
-    .sw input:checked + .track{background:var(--mint);border-color:var(--mint)}
-    .sw input:checked + .track::after{width:24px;height:24px;transform:translate(16px,-50%);background:var(--on-mint)}
+    .sw input:checked + .tr{background:var(--pri);border-color:var(--pri)}
+    .sw input:checked + .tr::after{width:24px;height:24px;transform:translate(16px,-50%);background:var(--on-pri)}
 
-    /* Module list */
-    .mod-item{
+    /* Modules */
+    .mod{
       display:flex;align-items:center;justify-content:space-between;gap:12px;
-      padding:14px 16px;border-radius:20px;background:var(--surface-2);margin-bottom:8px;
+      padding:13px 16px;border-radius:20px;background:var(--surf2);margin-bottom:8px;
     }
-    .mod-name{font-size:14.5px;font-weight:700}
-    .mod-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
-    .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:var(--mint-box);color:var(--on-mint-box)}
-    .badge.off{background:var(--surface-3);color:var(--muted)}
+    .mod-n{font-size:14.5px;font-weight:700}
+    .mod-m{font-size:11.5px;color:var(--muted);margin-top:2px}
+    .pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:var(--pri-box);color:var(--on-pri-box)}
+    .pill.off{background:var(--surf3);color:var(--muted)}
 
-    /* Log Console */
-    .log-box{
-      padding:12px;border-radius:20px;background:#050B0A;border:1px solid var(--outline);
-      color:#C7E3DD;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-      font-size:11px;line-height:1.45;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+    /* Logs */
+    .log{
+      margin-top:10px;padding:12px;border-radius:20px;background:#090C11;border:1px solid var(--line);
+      color:#CBD5E1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.45;
+      max-height:290px;overflow:auto;white-space:pre-wrap;word-break:break-word;
     }
 
     /* Toast */
     .toast{
-      position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
-      transform:translate(-50%,16px) scale(.94);opacity:0;pointer-events:none;z-index:40;
-      padding:10px 18px;border-radius:999px;background:#132B27;border:1px solid rgba(94,234,212,.35);
-      color:var(--on-mint-box);font-size:12.5px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.5);
-      transition:transform .3s var(--spring),opacity .22s ease;
+      position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));
+      transform:translate(-50%,14px) scale(.94);opacity:0;pointer-events:none;z-index:40;
+      padding:10px 18px;border-radius:999px;background:rgba(28,37,54,.96);border:1px solid rgba(168,199,250,.3);
+      color:var(--on-pri-box);font-size:12.5px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.5);
+      transition:transform .28s var(--spring),opacity .2s;
     }
     .toast.show{transform:translate(-50%,0) scale(1);opacity:1}
-    .toast.err{border-color:rgba(251,113,133,.5);color:var(--coral)}
+    .toast.err{color:var(--err);border-color:rgba(252,165,165,.45)}
+
+    /* Floating Bottom MD3E Nav */
+    .nav-wrap{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:25}
+    .nav{
+      position:relative;pointer-events:auto;display:flex;gap:4px;padding:6px;border-radius:999px;
+      background:rgba(22,27,36,.92);border:1px solid var(--line);
+      backdrop-filter:blur(20px);box-shadow:0 12px 30px rgba(0,0,0,.55);
+    }
+    .nav-pill{
+      position:absolute;top:6px;left:6px;height:calc(100% - 12px);border-radius:999px;
+      background:var(--pri-box);border:1px solid rgba(168,199,250,.28);z-index:0;
+      transition:transform .34s var(--spring),width .34s var(--spring);
+    }
+    .nav-b{
+      position:relative;z-index:1;padding:10px 15px;border:0;border-radius:999px;background:transparent;
+      color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+      transition:color .2s,transform .15s var(--spring);
+    }
+    .nav-b:active{transform:scale(.94)}
+    .nav-b.active{color:var(--on-pri-box)}
   </style>
 </head>
 <body>
   <main>
-    <header class="brand">
-      <div class="brand-left">
-        <div class="logo">M</div>
-        <div>
-          <h1>MeovvZygisk</h1>
-          <p>ReZygisk Fork · MeowShield · @summering</p>
-        </div>
+    <header class="hdr">
+      <div>
+        <h1 class="hdr-title">MeovvZygisk</h1>
+        <p class="hdr-sub">TreatWheel Hiding · @summering</p>
       </div>
-      <span id="verPill" class="ver-pill">v1.0</span>
+      <span id="ver" class="ver">v1.1</span>
     </header>
 
-    <div class="seg-wrap">
-      <nav id="segBar" class="seg">
-        <div id="segPill" class="seg-pill"></div>
-        <button class="seg-btn active" data-tab="0" type="button">Обзор</button>
-        <button class="seg-btn" data-tab="1" type="button">MeowShield</button>
-        <button class="seg-btn" data-tab="2" type="button">Модули</button>
-        <button class="seg-btn" data-tab="3" type="button">Логи</button>
-      </nav>
-    </div>
-
-    <!-- TAB 0: OVERVIEW -->
-    <section id="tab0" class="panel">
-      <div class="status-banner">
-        <div class="orb-wrap">
-          <div id="statusOrb" class="orb"></div>
+    <section class="hero">
+      <div class="hero-top">
+        <div class="hero-state">
+          <div id="dot" class="dot"></div>
           <div>
-            <div id="statusTitle" class="st-title">Проверка…</div>
-            <div id="statusSub" class="st-sub">Подключение к демону MeovvZygisk</div>
+            <div id="stTitle" class="hero-h">Проверка…</div>
+            <div id="stSub" class="hero-s">Подключение к демону</div>
           </div>
         </div>
-        <span id="archTag" class="st-tag">arm64</span>
+        <span id="abi" class="abi">arm64</span>
       </div>
+      <div class="chips">
+        <span id="cMaps" class="chip ok">Anon Maps</span>
+        <span id="cElf" class="chip ok">ELF Wipe</span>
+        <span id="cKm" class="chip">KMK…</span>
+      </div>
+    </section>
 
-      <div class="bento">
-        <div class="tile tl">
-          <div class="tile-k">CustomMyKeyMint</div>
-          <div id="tileKm" class="tile-v">…</div>
-          <div class="tile-s">PLT-цепочка V4 защищена</div>
+    <!-- TAB 0: HOME -->
+    <section id="p0" class="panel">
+      <div class="grid">
+        <div class="box">
+          <div class="box-k">CustomMyKeyMint</div>
+          <div id="bKm" class="box-v">…</div>
+          <div class="box-s">PLT V4 цепочка</div>
         </div>
-        <div class="tile tr">
-          <div class="tile-k">PIF Meow</div>
-          <div id="tilePif" class="tile-v">…</div>
-          <div class="tile-s">Совместимость GMS/Vending</div>
+        <div class="box">
+          <div class="box-k">PIF Meow</div>
+          <div id="bPif" class="box-v">…</div>
+          <div class="box-s">GMS / Play Store</div>
         </div>
-        <div class="tile bl">
-          <div class="tile-k">MeowShield</div>
-          <div id="tileShield" class="tile-v">…</div>
-          <div class="tile-s">Скрытие mount NS &amp; worker</div>
+        <div class="box">
+          <div class="box-k">TreatWheel</div>
+          <div id="bTw" class="box-v ok">Активен</div>
+          <div class="box-s">Скрытие maps &amp; ELF</div>
         </div>
-        <div class="tile br">
-          <div class="tile-k">Модули</div>
-          <div id="tileMods" class="tile-v">0</div>
-          <div class="tile-s">Активных Zygisk-модулей</div>
+        <div class="box">
+          <div class="box-k">Модули</div>
+          <div id="bMods" class="box-v">0</div>
+          <div class="box-s">Загружено в Zygote</div>
         </div>
       </div>
-
       <div class="card">
-        <div class="card-h">Быстрые действия</div>
-        <div class="row-btns" style="margin-bottom:0">
-          <button id="refreshBtn" class="btn" type="button">Обновить статус</button>
-          <button id="restartGmsBtn" class="btn sec" type="button">Рестарт GMS</button>
+        <div class="sec-t">Управление</div>
+        <div class="btns" style="margin-top:0">
+          <button id="refBtn" class="btn" type="button">Обновить</button>
+          <button id="gmsBtn" class="btn tonal" type="button">Рестарт GMS</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 1: MEOWSHIELD -->
-    <section id="tab1" class="panel hidden">
+    <!-- TAB 1: TREATWHEEL -->
+    <section id="p1" class="panel hidden">
       <div class="card">
-        <div class="card-h">Профили MeowShield</div>
-        <div class="row-btns">
-          <button id="profMaxBtn" class="btn" type="button">Максимум (SUSFS)</button>
-          <button id="profBalBtn" class="btn sec" type="button">Стандарт</button>
+        <div class="sec-t">Пресеты скрытия</div>
+        <div class="btns" style="margin-top:0;margin-bottom:12px">
+          <button id="twRecBtn" class="btn tonal" type="button">Рекомендуемый</button>
+          <button id="twMaxBtn" class="btn tonal" type="button">Максимум (SUSFS)</button>
         </div>
         <div class="sw-list">
           <label class="sw-row">
             <div>
-              <div class="sw-name">Strict Stealth (Clean Mount NS)</div>
-              <div class="sw-desc">Изолировать маунты для всех не-рутовых приложений автоматически</div>
+              <div class="sw-n">Анонимная память (Maps Hide)</div>
+              <div class="sw-d">Прячет /data/adb/modules/* из /proc/self/maps и smaps</div>
             </div>
-            <span class="sw"><input id="c_STRICT_STEALTH" type="checkbox"><span class="track"></span></span>
+            <span class="sw"><input id="f_ANON_MAPS" type="checkbox" checked><span class="tr"></span></span>
           </label>
           <label class="sw-row">
             <div>
-              <div class="sw-name">Нативный KernelSU / SUSFS Umount</div>
-              <div class="sw-desc">Не отключать kernel_umount (рекомендуется для SukiSU-Nova + SUSFS, нужен ребут)</div>
+              <div class="sw-n">Затирание ELF-заголовков (Memory)</div>
+              <div class="sw-d">Обнуляет \x7fELF на анонимных страницах модулей (Duck Detector)</div>
             </div>
-            <span class="sw"><input id="c_KEEP_KSU_UMOUNT" type="checkbox"><span class="track"></span></span>
+            <span class="sw"><input id="f_WIPE_ELF" type="checkbox" checked><span class="tr"></span></span>
+          </label>
+          <label class="sw-row">
+            <div>
+              <div class="sw-n">Strict Stealth (Clean Mount NS)</div>
+              <div class="sw-d">Принудительный чистый mount NS для всех не-рутовых приложений</div>
+            </div>
+            <span class="sw"><input id="f_STRICT_STEALTH" type="checkbox"><span class="tr"></span></span>
+          </label>
+          <label class="sw-row">
+            <div>
+              <div class="sw-n">Нативный KernelSU / SUSFS Umount</div>
+              <div class="sw-d">Не отключать kernel_umount в ядре (рекомендуется для SUSFS)</div>
+            </div>
+            <span class="sw"><input id="f_KEEP_KSU_UMOUNT" type="checkbox"><span class="tr"></span></span>
           </label>
         </div>
-        <div class="row-btns" style="margin-top:12px;margin-bottom:0">
-          <button id="saveShieldBtn" class="btn" type="button">Сохранить MeowShield</button>
+        <div class="btns">
+          <button id="saveTwBtn" class="btn" type="button">Сохранить (нужен ребут)</button>
         </div>
       </div>
     </section>
 
     <!-- TAB 2: MODULES -->
-    <section id="tab2" class="panel hidden">
+    <section id="p2" class="panel hidden">
       <div class="card">
-        <div class="card-h">Zygisk-модули</div>
-        <div id="modList">Загрузка…</div>
+        <div class="sec-t">Zygisk-модули</div>
+        <div id="modBox">Загрузка…</div>
       </div>
     </section>
 
     <!-- TAB 3: LOGS -->
-    <section id="tab3" class="panel hidden">
+    <section id="p3" class="panel hidden">
       <div class="card">
-        <div class="row-btns">
-          <button id="autoLogBtn" class="btn sec" type="button">Автолог: ВКЛ</button>
-          <button id="copyLogBtn" class="btn" type="button">Копировать</button>
+        <div class="btns" style="margin-top:0">
+          <button id="logTogBtn" class="btn tonal" type="button">Автолог: ВКЛ</button>
+          <button id="logCpBtn" class="btn" type="button">Копировать</button>
         </div>
-        <div id="logBox" class="log-box">Ожидание логов…</div>
+        <div id="logBox" class="log">Загрузка логов…</div>
       </div>
     </section>
   </main>
 
   <div id="toast" class="toast"></div>
 
+  <nav class="nav-wrap">
+    <div id="navBar" class="nav">
+      <div id="navPill" class="nav-pill"></div>
+      <button class="nav-b active" data-i="0" type="button">Главная</button>
+      <button class="nav-b" data-i="1" type="button">TreatWheel</button>
+      <button class="nav-b" data-i="2" type="button">Модули</button>
+      <button class="nav-b" data-i="3" type="button">Логи</button>
+    </div>
+  </nav>
+
   <script>
     const CONF = '/data/adb/rezygisk/meow.conf';
     const $ = id => document.getElementById(id);
-    let cbSeq = 0, toastT = null, logTimer = null, autoLog = true;
+    let seq = 0, tt = null, lt = null, autoLog = true;
 
     function toast(msg, err = false) {
       const el = $('toast');
       el.textContent = msg;
       el.className = 'toast show' + (err ? ' err' : '');
-      clearTimeout(toastT);
-      toastT = setTimeout(() => el.classList.remove('show'), 2500);
+      clearTimeout(tt);
+      tt = setTimeout(() => el.classList.remove('show'), 2400);
     }
 
     function sh(cmd) {
       return new Promise((res, rej) => {
-        if (typeof window.ksu?.exec !== 'function') {
-          rej(new Error('Открой WebUI через рут-менеджер'));
-          return;
-        }
-        const cb = `_mz_${++cbSeq}`;
-        window[cb] = (code, out, err) => {
-          delete window[cb];
-          if (Number(code) !== 0) rej(new Error((err || out || '').trim() || 'Ошибка'));
-          else res(String(out || ''));
-        };
+        if (typeof window.ksu?.exec !== 'function') return rej(new Error('Открой через рут-менеджер'));
+        const cb = `_mv_${++seq}`;
+        window[cb] = (c, o, e) => { delete window[cb]; Number(c) ? rej(new Error((e || o || '').trim() || 'Ошибка')) : res(String(o || '')); };
         window.ksu.exec(cmd, '{}', cb);
       });
     }
 
-    /* Segmented Nav */
-    const segBtns = [...document.querySelectorAll('.seg-btn')];
-    const panels = [0,1,2,3].map(i => $('tab' + i));
-    function moveSeg(btn) {
-      const bar = $('segBar').getBoundingClientRect();
-      const r = btn.getBoundingClientRect();
-      const pill = $('segPill');
-      pill.style.width = r.width + 'px';
-      pill.style.transform = `translateX(${r.left - bar.left - 5}px)`;
+    const navBtns = [...document.querySelectorAll('.nav-b')];
+    const panels = [0,1,2,3].map(i => $('p' + i));
+    function movePill(btn) {
+      const br = $('navBar').getBoundingClientRect(), r = btn.getBoundingClientRect();
+      $('navPill').style.width = r.width + 'px';
+      $('navPill').style.transform = `translateX(${r.left - br.left - 6}px)`;
     }
-    function openTab(idx) {
-      segBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
-      panels.forEach((p, i) => {
-        if (i === idx) {
-          p.classList.remove('hidden');
-          p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
-        } else p.classList.add('hidden');
+    function setTab(i) {
+      navBtns.forEach((b, k) => b.classList.toggle('active', k === i));
+      panels.forEach((p, k) => {
+        if (k === i) { p.classList.remove('hidden'); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; }
+        else p.classList.add('hidden');
       });
-      moveSeg(segBtns[idx]);
-      if (idx === 3) startLogs(); else stopLogs();
+      movePill(navBtns[i]);
+      if (i === 3) startLogs(); else stopLogs();
     }
-    segBtns.forEach(b => b.addEventListener('click', () => openTab(Number(b.dataset.tab))));
-    window.addEventListener('resize', () => {
-      const cur = segBtns.find(b => b.classList.contains('active')) || segBtns[0];
-      moveSeg(cur);
-    });
+    navBtns.forEach(b => b.addEventListener('click', () => setTab(Number(b.dataset.i))));
+    window.addEventListener('resize', () => movePill(navBtns.find(b => b.classList.contains('active')) || navBtns[0]));
 
-    async function loadAll() {
+    async function load() {
       try {
-        const info = await sh(`
+        const raw = await sh(`
           ver="$(grep '^version=' /data/adb/modules/rezygisk/module.prop 2>/dev/null | cut -d= -f2)"
           abi="$(getprop ro.product.cpu.abi 2>/dev/null)"
           kern="$(uname -r 2>/dev/null)"
-          alive=0; pgrep -f 'zygiskd|rezygisk' >/dev/null 2>&1 && alive=1
+          alive=0; pgrep -f 'zygiskd|rezygisk|zygisk-ptrace' >/dev/null 2>&1 && alive=1
           km=0; [ -d /data/adb/modules/oh_my_keymint ] && [ ! -f /data/adb/modules/oh_my_keymint/disable ] && km=1
           pif=0; [ -d /data/adb/modules/pif_lite ] && [ ! -f /data/adb/modules/pif_lite/disable ] && pif=1
-          echo "VER=$ver"
-          echo "ABI=$abi"
-          echo "KERN=$kern"
-          echo "ALIVE=$alive"
-          echo "KM=$km"
-          echo "PIF=$pif"
-          echo "---CONF---"
-          cat ${CONF} 2>/dev/null || true
-          echo "---MODS---"
+          echo "VER=$ver"; echo "ABI=$abi"; echo "KERN=$kern"; echo "ALIVE=$alive"; echo "KM=$km"; echo "PIF=$pif"
+          echo "---C---"; cat ${CONF} 2>/dev/null || true
+          echo "---M---"
           for d in /data/adb/modules/*; do
             [ -d "$d/zygisk" ] || continue
-            id="\${d##*/}"
-            [ "$id" = "rezygisk" ] && continue
+            id="\${d##*/}"; [ "$id" = "rezygisk" ] && continue
             name="$(grep '^name=' "$d/module.prop" 2>/dev/null | cut -d= -f2)"
-            mver="$(grep '^version=' "$d/module.prop" 2>/dev/null | cut -d= -f2)"
+            mv="$(grep '^version=' "$d/module.prop" 2>/dev/null | cut -d= -f2)"
             dis=0; [ -f "$d/disable" ] && dis=1
-            echo "$id|$name|$mver|$dis"
+            echo "$id|$name|$mv|$dis"
           done
         `);
-        const [headPart, rest] = info.split('---CONF---');
-        const [confPart, modsPart] = (rest || '').split('---MODS---');
-        const map = {};
-        headPart.split(/\r?\n/).forEach(l => { const i = l.indexOf('='); if (i > 0) map[l.slice(0,i).trim()] = l.slice(i+1).trim(); });
+        const [h, r1] = raw.split('---C---');
+        const [c, m] = (r1 || '').split('---M---');
+        const kv = {};
+        h.split(/\r?\n/).forEach(l => { const i = l.indexOf('='); if (i > 0) kv[l.slice(0,i).trim()] = l.slice(i+1).trim(); });
 
-        $('verPill').textContent = (map.VER || 'v1.0').split(' ')[0];
-        $('archTag').textContent = map.ABI || 'arm64';
-        const alive = map.ALIVE === '1';
-        $('statusOrb').className = 'orb' + (alive ? '' : ' err');
-        $('statusTitle').textContent = alive ? 'MeovvZygisk активен' : 'Демон не запущен';
-        $('statusSub').textContent = `Kernel ${map.KERN || '—'}`;
+        $('ver').textContent = (kv.VER || 'v1.1').split(' ')[0];
+        $('abi').textContent = kv.ABI || 'arm64';
+        const ok = kv.ALIVE === '1';
+        $('dot').className = 'dot' + (ok ? '' : ' err');
+        $('stTitle').textContent = ok ? 'MeovvZygisk активен' : 'Демон не запущен';
+        $('stSub').textContent = `Kernel ${kv.KERN || '—'}`;
 
-        $('tileKm').textContent = map.KM === '1' ? 'Активен' : 'Не найден';
-        $('tileKm').className = 'tile-v ' + (map.KM === '1' ? 'ok' : 'warn');
-        $('tilePif').textContent = map.PIF === '1' ? 'Активен' : 'Не найден';
-        $('tilePif').className = 'tile-v ' + (map.PIF === '1' ? 'ok' : 'warn');
+        const kmOk = kv.KM === '1', pifOk = kv.PIF === '1';
+        $('bKm').textContent = kmOk ? 'Активен' : 'Нет';
+        $('bKm').className = 'box-v ' + (kmOk ? 'ok' : 'warn');
+        $('cKm').textContent = kmOk ? 'CustomMyKeyMint: OK' : 'KMK: нет';
+        $('cKm').className = 'chip ' + (kmOk ? 'ok' : 'warn');
+        $('bPif').textContent = pifOk ? 'Активен' : 'Нет';
+        $('bPif').className = 'box-v ' + (pifOk ? 'ok' : 'warn');
 
-        const ss = /STRICT_STEALTH=1/.test(confPart || '');
-        const ku = /KEEP_KSU_UMOUNT=1/.test(confPart || '');
-        $('c_STRICT_STEALTH').checked = ss;
-        $('c_KEEP_KSU_UMOUNT').checked = ku;
-        $('tileShield').textContent = ss ? (ku ? 'Max + SUSFS' : 'Strict') : (ku ? 'SUSFS' : 'Balanced');
-        $('tileShield').className = 'tile-v ok';
+        const anon = !/ANON_MAPS=0/.test(c || '');
+        const elf = !/WIPE_ELF=0/.test(c || '');
+        const ss = /STRICT_STEALTH=1/.test(c || '');
+        const ku = /KEEP_KSU_UMOUNT=1/.test(c || '');
+        $('f_ANON_MAPS').checked = anon;
+        $('f_WIPE_ELF').checked = elf;
+        $('f_STRICT_STEALTH').checked = ss;
+        $('f_KEEP_KSU_UMOUNT').checked = ku;
+        $('cMaps').className = 'chip ' + (anon ? 'ok' : 'warn');
+        $('cElf').className = 'chip ' + (elf ? 'ok' : 'warn');
+        $('bTw').textContent = (anon && elf) ? (ss ? 'Максимум' : 'Активен') : 'Частично';
 
-        const mods = (modsPart || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        const activeCount = mods.filter(m => m.split('|')[3] === '0').length;
-        $('tileMods').textContent = String(activeCount);
-        const box = $('modList');
-        if (!mods.length) {
-          box.innerHTML = '<div class="tile-s">Zygisk-модули не найдены</div>';
-        } else {
-          box.innerHTML = mods.map(m => {
-            const [id, name, ver, dis] = m.split('|');
-            const off = dis === '1';
-            return `<div class="mod-item">
-              <div><div class="mod-name">${name || id}</div><div class="mod-meta">${id} · ${ver || ''}</div></div>
-              <span class="badge ${off ? 'off' : ''}">${off ? 'Выкл' : 'Активен'}</span>
-            </div>`;
-          }).join('');
-        }
+        const mods = (m || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        $('bMods').textContent = String(mods.filter(x => x.split('|')[3] === '0').length);
+        $('modBox').innerHTML = mods.length ? mods.map(x => {
+          const [id, name, mv, dis] = x.split('|');
+          const off = dis === '1';
+          return `<div class="mod"><div><div class="mod-n">${name || id}</div><div class="mod-m">${id} · ${mv || ''}</div></div><span class="pill ${off ? 'off' : ''}">${off ? 'Выкл' : 'Активен'}</span></div>`;
+        }).join('') : '<div class="box-s">Модули не найдены</div>';
       } catch (e) {
-        $('statusOrb').className = 'orb err';
-        $('statusTitle').textContent = 'Нет доступа';
-        $('statusSub').textContent = e.message;
+        $('dot').className = 'dot err';
+        $('stTitle').textContent = 'Ошибка доступа';
+        $('stSub').textContent = e.message;
       }
     }
 
-    async function saveShield(msg = '✓ Настройки MeowShield сохранены') {
-      const ss = $('c_STRICT_STEALTH').checked ? '1' : '0';
-      const ku = $('c_KEEP_KSU_UMOUNT').checked ? '1' : '0';
+    async function saveTw(msg = '✓ Сохранено (перезагрузи телефон)') {
+      const a = $('f_ANON_MAPS').checked ? '1' : '0';
+      const e = $('f_WIPE_ELF').checked ? '1' : '0';
+      const s = $('f_STRICT_STEALTH').checked ? '1' : '0';
+      const k = $('f_KEEP_KSU_UMOUNT').checked ? '1' : '0';
       try {
-        await sh(`mkdir -p /data/adb/rezygisk; printf 'STRICT_STEALTH=%s\\nKEEP_KSU_UMOUNT=%s\\n' '${ss}' '${ku}' > ${CONF}; chmod 644 ${CONF}`);
-        await loadAll();
+        await sh(`mkdir -p /data/adb/rezygisk; printf 'ANON_MAPS=%s\\nWIPE_ELF=%s\\nSTRICT_STEALTH=%s\\nKEEP_KSU_UMOUNT=%s\\n' '${a}' '${e}' '${s}' '${k}' > ${CONF}; chmod 644 ${CONF}`);
+        await load();
         toast(msg);
-      } catch (e) { toast('Ошибка: ' + e.message, true); }
+      } catch (err) { toast('Ошибка: ' + err.message, true); }
     }
 
-    $('saveShieldBtn').addEventListener('click', () => saveShield());
-    $('profMaxBtn').addEventListener('click', () => {
-      $('c_STRICT_STEALTH').checked = true;
-      $('c_KEEP_KSU_UMOUNT').checked = true;
-      saveShield('✓ Профиль Максимум (SUSFS) применён');
+    $('saveTwBtn').addEventListener('click', () => saveTw());
+    $('twRecBtn').addEventListener('click', () => {
+      $('f_ANON_MAPS').checked = true; $('f_WIPE_ELF').checked = true;
+      $('f_STRICT_STEALTH').checked = false; $('f_KEEP_KSU_UMOUNT').checked = false;
+      saveTw('✓ Пресет Рекомендуемый сохранён');
     });
-    $('profBalBtn').addEventListener('click', () => {
-      $('c_STRICT_STEALTH').checked = false;
-      $('c_KEEP_KSU_UMOUNT').checked = false;
-      saveShield('✓ Профиль Стандарт применён');
+    $('twMaxBtn').addEventListener('click', () => {
+      $('f_ANON_MAPS').checked = true; $('f_WIPE_ELF').checked = true;
+      $('f_STRICT_STEALTH').checked = true; $('f_KEEP_KSU_UMOUNT').checked = true;
+      saveTw('✓ Пресет Максимум (SUSFS) сохранён');
     });
-    $('refreshBtn').addEventListener('click', async () => { await loadAll(); toast('✓ Статус обновлён'); });
-    $('restartGmsBtn').addEventListener('click', async () => {
+    $('refBtn').addEventListener('click', async () => { await load(); toast('✓ Обновлено'); });
+    $('gmsBtn').addEventListener('click', async () => {
       try {
         await sh('killall com.google.android.gms.unstable 2>/dev/null || pkill -f com.google.android.gms.unstable 2>/dev/null || true; killall com.android.vending 2>/dev/null || pkill -f com.android.vending 2>/dev/null || true');
         toast('✓ GMS и Play Store перезапущены');
@@ -466,24 +449,24 @@
 
     async function fetchLogs() {
       try {
-        const out = await sh(`logcat -d -s ReZygisk:V MeovvZygisk:V PIFMeow:V OhMyKeyMint:V CustomMyKeyMint:V 2>/dev/null | tail -n 60`);
+        const out = await sh(`logcat -d -s ReZygisk:V MeovvZygisk:V PIFMeow:V CustomMyKeymint:I 2>/dev/null | tail -n 60`);
         $('logBox').textContent = out.trim() || 'Логов пока нет.';
       } catch (e) { $('logBox').textContent = 'Ошибка: ' + e.message; }
     }
-    function startLogs() { stopLogs(); if (!autoLog) return; fetchLogs(); logTimer = setInterval(fetchLogs, 3000); }
-    function stopLogs() { if (logTimer) { clearInterval(logTimer); logTimer = null; } }
-    $('autoLogBtn').addEventListener('click', () => {
+    function startLogs() { stopLogs(); if (!autoLog) return; fetchLogs(); lt = setInterval(fetchLogs, 3000); }
+    function stopLogs() { if (lt) { clearInterval(lt); lt = null; } }
+    $('logTogBtn').addEventListener('click', () => {
       autoLog = !autoLog;
-      $('autoLogBtn').textContent = autoLog ? 'Автолог: ВКЛ' : 'Автолог: ПАУЗА';
+      $('logTogBtn').textContent = autoLog ? 'Автолог: ВКЛ' : 'Автолог: ПАУЗА';
       if (autoLog) startLogs(); else stopLogs();
     });
-    $('copyLogBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('logBox').textContent); toast('✓ Логи скопированы'); }
+    $('logCpBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('logBox').textContent); toast('✓ Скопировано'); }
       catch (_) { toast('Не удалось скопировать', true); }
     });
 
-    requestAnimationFrame(() => moveSeg(segBtns[0]));
-    loadAll();
+    requestAnimationFrame(() => movePill(navBtns[0]));
+    load();
   </script>
 </body>
 </html>
