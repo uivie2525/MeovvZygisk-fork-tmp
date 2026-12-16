@@ -162,21 +162,82 @@ static void manual_lib_mark_added(dev_t dev, ino_t inode, uintptr_t start) {
 
 /* Cached once per zygote lifecycle for zero per-app-launch I/O overhead on ColorOS 17 */
 static int cached_strict_stealth = -1;
+static int cached_anon_maps = -1;
+static int cached_wipe_elf = -1;
 
-static bool meow_strict_stealth_enabled(void) {
-  if (cached_strict_stealth != -1) return cached_strict_stealth == 1;
+static void meovv_load_conf_once(void) {
+  if (cached_strict_stealth != -1) return;
   cached_strict_stealth = 0;
+  cached_anon_maps = 1; /* TreatWheel-style anonymous maps enabled by default */
+  cached_wipe_elf = 1;  /* Wipe ELF magic header on anonymized module pages by default */
   FILE *f = fopen("/data/adb/rezygisk/meow.conf", "r");
-  if (!f) return false;
+  if (!f) return;
   char line[128];
   while (fgets(line, sizeof(line), f)) {
-    if (strncmp(line, "STRICT_STEALTH=", 15) == 0) {
+    if (strncmp(line, "STRICT_STEALTH=", 15) == 0)
       cached_strict_stealth = (line[15] == '1' || line[15] == 't') ? 1 : 0;
-      break;
-    }
+    else if (strncmp(line, "ANON_MAPS=", 10) == 0)
+      cached_anon_maps = (line[10] == '1' || line[10] == 't') ? 1 : 0;
+    else if (strncmp(line, "WIPE_ELF=", 9) == 0)
+      cached_wipe_elf = (line[9] == '1' || line[9] == 't') ? 1 : 0;
   }
   fclose(f);
+}
+
+static bool meow_strict_stealth_enabled(void) {
+  meovv_load_conf_once();
   return cached_strict_stealth == 1;
+}
+
+/* TreatWheel-like userspace hiding: convert /data/adb/modules/* file mappings
+   into anonymous MAP_PRIVATE pages at the exact same address and optionally
+   wipe the 64-byte ELF header so /proc/self/maps and Memory scanners see no traces. */
+static void meovv_anonymize_module_maps(void) {
+  meovv_load_conf_once();
+  if (!cached_anon_maps) return;
+
+  struct maps_info *maps = parse_maps("self");
+  if (!maps) return;
+
+  size_t hidden = 0;
+  for (size_t i = 0; i < maps->length; i++) {
+    struct map_entry *e = &maps->maps[i];
+    if (!e->path || strncmp(e->path, "/data/adb/modules/", 18) != 0) continue;
+    if (e->dev == self_dev && e->inode == self_ino) continue;
+    if ((e->perms & PROT_READ) == 0) continue;
+
+    size_t sz = (size_t)(e->end - e->start);
+    if (sz == 0 || sz > 64 * 1024 * 1024) continue;
+
+    void *tmp = mmap(NULL, sz, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (tmp == MAP_FAILED) continue;
+
+    memcpy(tmp, (void *)e->start, sz);
+
+    void *remapped = mmap((void *)e->start, sz, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    if (remapped != MAP_FAILED) {
+      memcpy(remapped, tmp, sz);
+      if (cached_wipe_elf && e->offset == 0 && sz >= 64) {
+        unsigned char *p = (unsigned char *)remapped;
+        if (p[0] == 0x7f && p[1] == 'E' && p[2] == 'L' && p[3] == 'F') {
+          memset(p, 0, 64);
+        }
+      }
+      if (e->perms & PROT_EXEC) {
+        __builtin___clear_cache((char *)remapped, (char *)remapped + sz);
+      }
+      mprotect(remapped, sz, e->perms);
+      hidden++;
+    }
+
+    munmap(tmp, sz);
+  }
+
+  free_maps(maps);
+  if (hidden > 0) {
+    LOGD("MeovvShield: anonymized %zu module map segment(s)", hidden);
+  }
 }
 
 static struct jni_hook_entry *jni_hook_list = NULL;
@@ -1330,8 +1391,12 @@ static void rz_run_modules_post(struct zygisk_context *ctx) {
     modules_unloaded++;
   }
 
-  if (zygisk_module_length > 0)
+  if (zygisk_module_length > 0) {
     LOGD("Modules unloaded: %zu/%zu", modules_unloaded, zygisk_module_length);
+    if (modules_unloaded < zygisk_module_length) {
+      meovv_anonymize_module_maps();
+    }
+  }
 }
 
 static void rz_app_specialize_pre(struct zygisk_context *ctx) {
