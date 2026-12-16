@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -132,6 +133,51 @@ struct plti plti_ctx;
 
 static struct plt_hook_entry *plt_hook_list = NULL;
 static size_t plt_hook_list_count = 0;
+
+/* MeovvZygisk: deduplicate manual libs so CustomMyKeyMint + PIF Meow can both hook libc.so */
+#define MAX_MANUAL_LIBS 64
+static struct {
+  dev_t dev;
+  ino_t inode;
+  uintptr_t start;
+} manual_libs_cache[MAX_MANUAL_LIBS];
+static size_t manual_libs_cache_count = 0;
+
+static bool manual_lib_already_added(dev_t dev, ino_t inode, uintptr_t start) {
+  for (size_t i = 0; i < manual_libs_cache_count; i++) {
+    if (manual_libs_cache[i].dev == dev && manual_libs_cache[i].inode == inode && manual_libs_cache[i].start == start)
+      return true;
+  }
+  return false;
+}
+
+static void manual_lib_mark_added(dev_t dev, ino_t inode, uintptr_t start) {
+  if (manual_libs_cache_count < MAX_MANUAL_LIBS) {
+    manual_libs_cache[manual_libs_cache_count].dev = dev;
+    manual_libs_cache[manual_libs_cache_count].inode = inode;
+    manual_libs_cache[manual_libs_cache_count].start = start;
+    manual_libs_cache_count++;
+  }
+}
+
+/* Cached once per zygote lifecycle for zero per-app-launch I/O overhead on ColorOS 17 */
+static int cached_strict_stealth = -1;
+
+static bool meow_strict_stealth_enabled(void) {
+  if (cached_strict_stealth != -1) return cached_strict_stealth == 1;
+  cached_strict_stealth = 0;
+  FILE *f = fopen("/data/adb/rezygisk/meow.conf", "r");
+  if (!f) return false;
+  char line[128];
+  while (fgets(line, sizeof(line), f)) {
+    if (strncmp(line, "STRICT_STEALTH=", 15) == 0) {
+      cached_strict_stealth = (line[15] == '1' || line[15] == 't') ? 1 : 0;
+      break;
+    }
+  }
+  fclose(f);
+  return cached_strict_stealth == 1;
+}
 
 static struct jni_hook_entry *jni_hook_list = NULL;
 static size_t jni_hook_list_count = 0;
@@ -872,10 +918,11 @@ static void api_plt_hook_register_v4(dev_t dev, ino_t inode, const char *symbol,
     struct map_entry *entry = &maps->maps[i];
     if (entry->dev != dev || entry->inode != inode) continue;
 
-    lib_start = entry->start;
-    lib_path = entry->path;
-
-    break;
+    if (!lib_path || entry->offset == 0) {
+      lib_start = entry->start;
+      lib_path = entry->path;
+      if (entry->offset == 0) break;
+    }
   }
 
   if (!lib_path) {
@@ -897,12 +944,11 @@ static void api_plt_hook_register_v4(dev_t dev, ino_t inode, const char *symbol,
 
   free_maps(maps);
 
-  if (!plti_add_manual_lib(&plti_ctx, lib_path_copy, lib_start)) {
-    LOGE("Failed to add manual library for hook %s: %s", symbol, lib_path_copy);
-
-    free(lib_path_copy);
-
-    return;
+  if (!manual_lib_already_added(dev, inode, lib_start)) {
+    if (!plti_add_manual_lib(&plti_ctx, lib_path_copy, lib_start)) {
+      LOGW("plti_add_manual_lib returned false for %s (continuing for multi-module PLT chain)", lib_path_copy);
+    }
+    manual_lib_mark_added(dev, inode, lib_start);
   }
 
   char *symbol_copy = strdup(symbol);
@@ -1377,7 +1423,12 @@ static void rz_app_specialize_pre(struct zygisk_context *ctx) {
            Knowing this, we update the mns before execution, so that they can still
              make changes to mounts in DenyListed processes without being reverted.
   */
-  bool in_denylist = (ctx->info_flags & PROCESS_ON_DENYLIST) == PROCESS_ON_DENYLIST;
+  bool strict_stealth = meow_strict_stealth_enabled();
+  bool is_user_nonroot = (uid >= 10000) &&
+                         ((ctx->info_flags & PROCESS_IS_MANAGER) == 0) &&
+                         ((ctx->info_flags & PROCESS_GRANTED_ROOT) == 0);
+  bool in_denylist = ((ctx->info_flags & PROCESS_ON_DENYLIST) == PROCESS_ON_DENYLIST) ||
+                     (strict_stealth && is_user_nonroot);
   if (in_denylist) {
     FLAG_SET(ctx, DO_REVERT_UNMOUNT);
     update_mnt_ns(Clean, false);
